@@ -8,6 +8,7 @@
 #include "gameport_device.h"
 #include "grip_gpp.h"
 #include "grip_tx.h"
+#include "grip_xt.h"
 #include "mcp4352.h"
 #include "core/router/router.h"
 #include "core/input_event.h"
@@ -31,6 +32,7 @@ static const char* const mode_names[GAMEPORT_MODE_COUNT] = {
     [GAMEPORT_MODE_2PLAYER] = "2 players (2x 2-axis 2-button)",
     [GAMEPORT_MODE_FCS]     = "Thrustmaster FCS (hat)",
     [GAMEPORT_MODE_GRIP]    = "Gravis GamePad Pro (GrIP)",
+    [GAMEPORT_MODE_GRIP_XT] = "Gravis Xterminator (GrIP)",
 };
 
 // Latest router state per player. router_get_output() only returns a pointer
@@ -43,7 +45,6 @@ static profile_output_t player_mapped[GAMEPORT_PLAYERS];  // keeps autofire time
 static uint16_t last_step[MCP4352_CHANNELS];
 static bool last_connected[MCP4352_CHANNELS];
 static gameport_mode_t last_mode = GAMEPORT_MODE_COUNT;
-static bool grip_available;
 
 // ============================================================================
 // HELPERS
@@ -148,9 +149,11 @@ void gameport_device_init(void)
         { .pin_clock = GAMEPORT_PIN_BTN_A1, .pin_data = GAMEPORT_PIN_BTN_A2 },
         { .pin_clock = GAMEPORT_PIN_BTN_B1, .pin_data = GAMEPORT_PIN_BTN_B2 },
     };
-    grip_available = grip_tx_init(grip_pins);
-    if (!grip_available) {
-        printf("[gameport] No free PIO: GrIP mode unavailable\n");
+    grip_tx_init(grip_pins);
+    if (!grip_tx_available(GRIP_TX_GPP) || !grip_tx_available(GRIP_TX_XT)) {
+        printf("[gameport] Not enough PIO/DMA resources: GamePad Pro %s, Xterminator %s\n",
+               grip_tx_available(GRIP_TX_GPP) ? "ok" : "unavailable",
+               grip_tx_available(GRIP_TX_XT) ? "ok" : "unavailable");
     }
 
     const mcp4352_config_t cfg = {
@@ -183,8 +186,11 @@ void gameport_device_task(void)
 
     gameport_mode_t mode = gameport_get_mode();
     if (mode != last_mode) {
+        bool unavailable =
+            (mode == GAMEPORT_MODE_GRIP && !grip_tx_available(GRIP_TX_GPP)) ||
+            (mode == GAMEPORT_MODE_GRIP_XT && !grip_tx_available(GRIP_TX_XT));
         printf("[gameport] Mode: %s%s\n", gameport_mode_name(mode),
-               mode == GAMEPORT_MODE_GRIP && !grip_available ? " (unavailable)" : "");
+               unavailable ? " (unavailable)" : "");
         // Back to SIO with the lines released before the new mode uses them.
         for (uint8_t pad = 0; pad < GRIP_TX_PADS; pad++) grip_tx_stop(pad);
         last_mode = mode;
@@ -207,7 +213,8 @@ void gameport_device_task(void)
         ly[p] = apply_deadzone(m->left_y);
         rx[p] = apply_deadzone(m->right_x);
         ry[p] = apply_deadzone(m->right_y);
-        if (mode != GAMEPORT_MODE_FCS) {
+        // These two modes send the D-pad as a hat instead.
+        if (mode != GAMEPORT_MODE_FCS && mode != GAMEPORT_MODE_GRIP_XT) {
             dpad_to_axes(btn[p], &lx[p], &ly[p]);
         }
     }
@@ -267,6 +274,29 @@ void gameport_device_task(void)
                 grip_tx_stop(1);
             }
             break;   // out stays 0: the PIO owns the pins of a running pad
+
+        case GAMEPORT_MODE_GRIP_XT:
+            for (uint8_t ch = 0; ch < MCP4352_CHANNELS; ch++) {
+                set_axis(ch, MCP4352_STEP_MAX / 2, false);
+            }
+            // Same rule as GamePad Pro: only pad 1 transmits all the time.
+            for (uint8_t pad = 0; pad < GRIP_TX_PADS; pad++) {
+                if (pad > 0 && pad >= playersCount) {
+                    grip_tx_stop(pad);
+                    continue;
+                }
+                const grip_xt_input_t in = {
+                    .buttons = btn[pad],
+                    .lx = lx[pad], .ly = ly[pad],
+                    .rx = rx[pad], .ry = ry[pad],
+                    .l2 = player_mapped[pad].l2_analog,
+                    .r2 = player_mapped[pad].r2_analog,
+                };
+                uint32_t packets[GRIP_XT_PACKETS];
+                grip_xt_encode(&in, packets);
+                grip_tx_send_xt(pad, packets);
+            }
+            break;
     }
 
     set_buttons(out);

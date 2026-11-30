@@ -10,7 +10,7 @@
 //                  solid        - controller connected
 //                  N quick flashes after a mode change = mode N
 //                  (1 = 4-axis, 2 = 2-axis, 3 = 2-player, 4 = FCS,
-//                  5 = Gravis GamePad Pro)
+//                  5 = Gravis GamePad Pro, 6 = Gravis Xterminator)
 //
 // Controller hotkeys (Joypad OS defaults, hold ~0.7 s):
 //   Create/Select + D-pad Down/Up    - next / previous mode

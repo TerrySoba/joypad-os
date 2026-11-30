@@ -8,8 +8,8 @@
 // Game port buttons are fed from JP_BUTTON_B1..B4 after this mapping:
 //   B1 -> button 1 (pin 2)    B2 -> button 2 (pin 7)
 //   B3 -> button 3 (pin 10)   B4 -> button 4 (pin 14)
-// (In 2-player mode each controller's B1/B2 go to its own joystick. GrIP mode
-// sends all ten buttons itself, so its profile has no button map.)
+// (In 2-player mode each controller's B1/B2 go to its own joystick. The GrIP
+// modes send all their buttons themselves, so their profiles have no button map.)
 //
 // DualSense names: B1 = Cross, B2 = Circle, B3 = Square, B4 = Triangle.
 
@@ -94,6 +94,14 @@ static const profile_t gameport_profiles[] = {
         .button_map = NULL,
         .button_map_count = 0,
         .output_mode = GAMEPORT_MODE_GRIP,
+        GAMEPORT_PROFILE_COMMON,
+    },
+    {
+        .name = "grip-xt",
+        .description = "Gravis Xterminator (GrIP): analog stick + triggers, 11 buttons, 2 hats",
+        .button_map = NULL,
+        .button_map_count = 0,
+        .output_mode = GAMEPORT_MODE_GRIP_XT,
         GAMEPORT_PROFILE_COMMON,
     },
 };

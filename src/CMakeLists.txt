@@ -1879,6 +1879,7 @@ if (PICO_BOARD STREQUAL "pico_w" OR
         pico_rand
         hardware_spi
         hardware_pio
+        hardware_dma
         hardware_clocks
         hardware_flash
         pico_cyw43_arch_poll

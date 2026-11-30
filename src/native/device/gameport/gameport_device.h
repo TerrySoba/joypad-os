@@ -124,6 +124,13 @@ typedef enum {
     //   Needs a GrIP driver on the PC, or a DOS game with GrIP support.
     GAMEPORT_MODE_GRIP = 4,
 
+    // Gravis Xterminator Digital (digital GrIP): 11 buttons, analog stick,
+    // analog triggers and two hats, up to two pads (same pins as GRIP)
+    //   Left stick = analog pad, L2/R2 = flippers (one combined axis in
+    //   Windows), D-pad = hat 1, right stick = hat 2, throttle fixed at center.
+    //   All axes open-circuit (absent). Needs the Gravis Windows driver.
+    GAMEPORT_MODE_GRIP_XT = 5,
+
     GAMEPORT_MODE_COUNT
 } gameport_mode_t;
 

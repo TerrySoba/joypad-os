@@ -41,6 +41,7 @@ board button to scan again for 60 s (for a second controller). Hold the button f
 | 3 | 2 players | controller 1 → joystick A, controller 2 → joystick B | per controller as mode 2 |
 | 4 | Thrustmaster FCS | X1/Y1 = left stick, X2 = right stick X, Y2 = D-pad hat | as mode 1 |
 | 5 | Gravis GamePad Pro (GrIP) | none (all open); D-pad or left stick = digital D-pad | 10, see below |
+| 6 | Gravis Xterminator (GrIP) | none (all open); sticks, triggers and D-pad sent digitally | 11, see below |
 
 To switch modes, hold **Create + D-pad Down/Up** (~0.7 s) or double-click the board
 button. The controller rumbles and the board LED flashes N times for mode N. The
@@ -69,6 +70,35 @@ only transmits while it's connected.
   `GRIP_GPP_BIT_START` in `grip_gpp.h`. The reference sources disagree on their order.
 - **If the signal is unreliable:** try changing `GRIP_TX_CLOCK_HZ` in `grip_tx.h`
   (22500 by default; real pads use 20-25 kHz).
+
+### Mode 6: Gravis Xterminator Digital
+
+Also GrIP, with the same wiring and two-controller rules as mode 5, but it adds
+analog controls. In Windows 98, install the Gravis driver (Xperience) and add
+**Gravis Xterminator Digital GamePad** under Game Controllers.
+
+| Controller | Xterminator | In Windows |
+|---|---|---|
+| Left stick | Analog pad | X / Y |
+| L2 / R2 | Left / right flipper | one shared axis; pressing both equally cancels out |
+| D-pad | Hat 1 | POV |
+| Right stick | Hat 2 (digital, 8 directions) | two extra axes |
+| Cross, Circle, Square, Triangle | Buttons 1-4 | 1-4 |
+| L1, R1 | Buttons 5, 6 | 5, 6 |
+| L3, R3 | Buttons 7, 8 | 7, 8 |
+| Create, Options, PS or touchpad | Buttons 9-11 | 9-11 |
+
+- **Resolution:** the stick has 57 steps per axis (`GRIP_XT_STICK_RANGE` in
+  `grip_xt.h`) and each trigger has 64. The stick stays away from the ends of its
+  0-63 field, as real pads do. The Gravis driver stretches it to full travel once
+  you've moved the stick to its edges.
+- **If an axis jumps to center at the edge:** try 19 for `GRIP_XT_STICK_RANGE`.
+- **Throttle:** stays at its center (`GRIP_XT_THROTTLE` in `grip_xt.h`), because a
+  controller has no control that stays where you leave it.
+- **Create hotkeys** work as in mode 5.
+- **If the signal is unreliable:** try changing `GRIP_TX_XT_STEP_US` in `grip_tx.h`
+  (10 by default). Raise it a little if the PC misses changes; lower it if the driver
+  times out.
 
 ## LED
 

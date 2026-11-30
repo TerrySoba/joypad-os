@@ -31,3 +31,40 @@ send_bit:
     nop                 side 1 [10]     ; clock line low (11 + 1 + 4 = 16)
     jmp y-- next_bit    side 1
 .wrap
+
+; grip_xt_tx - Gravis GrIP transmitter for the Xterminator packet format
+;
+; Sends one 20-bit packet per FIFO word, fed by DMA. The host takes one bit on
+; every clock edge, rising and falling. Data only changes halfway between
+; edges. Two data pulses while the clock line is low mark the packet
+; boundary; hosts look for two data changes with no clock edge in between, so
+; data must never change twice between edges anywhere else.
+;
+; Same inverted pins as grip_tx. Words are inverted too, with the packet in
+; the top 20 bits.
+;
+;   side-set pin = clock gate, out and set pin = data gate
+;   OUT shifts left, autopull off
+;
+; Line changes are at least one step (8 cycles) apart.
+
+.program grip_xt_tx
+.side_set 1
+
+.define PUBLIC CYCLES_PER_STEP 8
+
+.wrap_target
+    pull block          side 1 [1]      ; clock line low since the last bit
+    set pins, 1         side 1 [7]      ; data line low
+    set pins, 0         side 1 [7]      ; pulse 1
+    set pins, 1         side 1 [7]
+    set pins, 0         side 1 [7]      ; pulse 2
+    set pins, 1         side 1 [6]
+    set y, 9            side 1          ; 10 pairs of bits
+bit_pair:
+    out pins, 1         side 1 [7]
+    nop                 side 0 [7]      ; clock line rises: even bit
+    out pins, 1         side 0 [7]
+    nop                 side 1 [6]      ; clock line falls: odd bit
+    jmp y-- bit_pair    side 1
+.wrap
