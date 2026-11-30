@@ -322,7 +322,11 @@ static uint8_t profile_get_unified_active_index(output_target_t output,
                                                   uint8_t builtin_count)
 {
     uint8_t flash_active = flash_get_active_profile_index();
-    if (flash_active > 0) {
+    // profile_save_to_flash() stores the built-in index in this same byte, so
+    // only read it as a custom if that custom exists (the same check
+    // flash_get_active_custom_profile() makes). Otherwise built-in 1 looks like
+    // a slot past the end, and cycling never gets beyond the second built-in.
+    if (flash_active > 0 && flash_active < flash_get_total_profile_count()) {
         // Custom selected — return its unified slot.
         return builtin_count + (uint8_t)(flash_active - 1);
     }

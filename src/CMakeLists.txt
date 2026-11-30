@@ -1860,6 +1860,7 @@ if (PICO_BOARD STREQUAL "pico_w" OR
         ${CMAKE_CURRENT_SOURCE_DIR}/bt/transport/bt_transport.c
         ${CMAKE_CURRENT_SOURCE_DIR}/bt/transport/bt_transport_cyw43.c
         ${CMAKE_CURRENT_SOURCE_DIR}/native/device/gameport/mcp4352.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/native/device/gameport/grip_tx.c
         ${CMAKE_CURRENT_SOURCE_DIR}/native/device/gameport/gameport_device.c
         ${CMAKE_CURRENT_SOURCE_DIR}/apps/bt2gameport/app.c
     )
@@ -1877,6 +1878,8 @@ if (PICO_BOARD STREQUAL "pico_w" OR
         pico_multicore
         pico_rand
         hardware_spi
+        hardware_pio
+        hardware_clocks
         hardware_flash
         pico_cyw43_arch_poll
         pico_btstack_ble
@@ -1886,6 +1889,7 @@ if (PICO_BOARD STREQUAL "pico_w" OR
     joypad_target_common(joypad_bt2gameport)
     pico_enable_stdio_usb(joypad_bt2gameport 1)
     pico_enable_stdio_uart(joypad_bt2gameport 1)
+    pico_generate_pio_header(joypad_bt2gameport ${CMAKE_CURRENT_LIST_DIR}/native/device/gameport/grip_tx.pio)
 
     # --- BT to N64 (Pico W / Pico 2 W built-in Bluetooth -> N64 Console) ---
     add_executable(joypad_bt2n64)

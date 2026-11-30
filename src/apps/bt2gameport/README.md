@@ -40,10 +40,35 @@ board button to scan again for 60 s (for a second controller). Hold the button f
 | 2 | 2-axis 2-button | X1/Y1 = left stick + D-pad, X2/Y2 open (absent) | Cross/Square/R1/R2, Circle/Triangle/L1/L2 |
 | 3 | 2 players | controller 1 → joystick A, controller 2 → joystick B | per controller as mode 2 |
 | 4 | Thrustmaster FCS | X1/Y1 = left stick, X2 = right stick X, Y2 = D-pad hat | as mode 1 |
+| 5 | Gravis GamePad Pro (GrIP) | none (all open); D-pad or left stick = digital D-pad | 10, see below |
 
 To switch modes, hold **Create + D-pad Down/Up** (~0.7 s) or double-click the board
 button. The controller rumbles and the board LED flashes N times for mode N. The
 mode is saved to flash.
+
+### Mode 5: Gravis GamePad Pro
+
+A digital mode that needs no extra hardware. It sends GrIP packets over the button
+lines, like a GamePad Pro with its switch set to GrIP. Controller 1 uses pins 2
+(clock) and 7 (data) and always transmits. Controller 2 uses pins 10 and 14, and
+only transmits while it's connected.
+
+| Controller | Cross | Circle | Square | Triangle | L1 / R1 | L2 / R2 | Create | Options |
+|---|---|---|---|---|---|---|---|---|
+| GamePad Pro | Yellow | Green | Red | Blue | L1 / R1 | L2 / R2 | Select | Start |
+
+- **The PC needs GrIP support:** a Gravis driver in Windows (Xperience 4.4 lists the
+  GamePad Pro and Windows 98, but not whether it means the game port version), a DOS
+  game with GamePad Pro support, or Linux's `grip` module. Without it, the signals
+  look like random button presses, so switch to another mode.
+- **Create is also a hotkey button:** holding Create + D-pad for about 0.7 s switches
+  modes (Up/Down) or swaps the D-pad and stick (Left/Right). Holding Create + Square
+  or Triangle for 2 s opens the rapid-fire or remap setup. Shorter presses go to the
+  game as usual.
+- **If Start and Select are reversed:** swap `GRIP_GPP_BIT_SELECT` and
+  `GRIP_GPP_BIT_START` in `grip_gpp.h`. The reference sources disagree on their order.
+- **If the signal is unreliable:** try changing `GRIP_TX_CLOCK_HZ` in `grip_tx.h`
+  (22500 by default; real pads use 20-25 kHz).
 
 ## LED
 

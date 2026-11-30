@@ -6,7 +6,8 @@
 //     558 one-shot timer measures the resistance, so 0 ohm = up/left and
 //     ~100k = down/right. One SPI write per axis change.
 //   - Buttons: four N-MOSFETs (BSS138) pull the button pins to GND when their
-//     gate GPIO is driven HIGH. GPIO high = pressed.
+//     gate GPIO is driven HIGH. GPIO high = pressed. In GrIP mode the PIO
+//     drives the same lines as serial clock/data instead (see grip_tx.h).
 //
 // DA-15 pinout (IBM PC game port):
 //    1 +5V     2 A-Btn1   3 A-X   4 GND   5 GND   6 A-Y   7 A-Btn2   8 +5V
@@ -115,6 +116,13 @@ typedef enum {
     //   A-X/A-Y = left stick, B-X = right stick X,
     //   B-Y = hat (D-pad): up 0%, right 25%, down 50%, left 75%, center 100%
     GAMEPORT_MODE_FCS = 3,
+
+    // Gravis GamePad Pro (digital GrIP): 10 buttons + D-pad, up to two pads
+    //   Player 1 -> pins 2 (clock) and 7 (data), always transmitting
+    //   Player 2 -> pins 10 and 14, only while a second controller is connected
+    //   Left stick doubles as the D-pad. All axes open-circuit (absent).
+    //   Needs a GrIP driver on the PC, or a DOS game with GrIP support.
+    GAMEPORT_MODE_GRIP = 4,
 
     GAMEPORT_MODE_COUNT
 } gameport_mode_t;
