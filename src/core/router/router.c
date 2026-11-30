@@ -1327,8 +1327,8 @@ void router_submit_input(const input_event_t* event) {
     // remap). Detected on the raw input; the mapping it builds is applied by
     // profile_get_active() in the output drivers. Output is frozen while a
     // mapping is being entered so the buttons you press don't leak through.
-    runtime_profile_check_combo(event->buttons,
-                                event->analog[ANALOG_L2], event->analog[ANALOG_R2]);
+    runtime_profile_check_combo_from(combo_dev_key(event), event->buttons,
+                                     event->analog[ANALOG_L2], event->analog[ANALOG_R2]);
     // Freeze output only while a live remap is being entered; rapid-fire set mode
     // stays live so you feel each rate as you cycle it.
     if (runtime_profile_is_mapping()) return;
@@ -2104,6 +2104,7 @@ void router_device_disconnected(uint8_t dev_addr, int8_t instance) {
             router_combos[c].fired = false;
         }
     }
+    runtime_profile_source_disconnected(gone);
 
     // Find the player index for this device
     int player_index = find_player_index(dev_addr, instance);

@@ -34,6 +34,7 @@ static uint32_t        runtime_select_hold  = 0;  // SELECT hold timer (Trigger 
 static uint32_t        runtime_combo_hold   = 0;  // START+mask hold timer  (Trigger B/C)
 static uint32_t        runtime_prev_buttons = 0;
 static bool            hold_was_elapsed     = false;  // SELECT hold has elapsed
+static uint32_t        runtime_owner        = 0;  // source that owns the hold or open setup (0 = none)
 
 // Tap / auto-fire mode state (shared)
 static uint32_t tap_button  = 0;  // input button being tapped
@@ -183,22 +184,36 @@ static void autofire_cycle(uint32_t btn) {
            jp_button_names(btn), next ? 1000 / next : 0);
 }
 
-static void finish_mapping(void) {
-    // Disable all input_mask buttons that were not mapped an entry,
-    // so they produce no output instead of passing through.
+// keep_unassigned: inputs without an entry keep doing what they do in the
+// active normal profile. Otherwise every unassigned input_mask button is
+// disabled, so it produces no output instead of passing through.
+static void finish_mapping(bool keep_unassigned) {
     uint32_t mapped_mask = 0;
     for (uint8_t i = 0; i < runtime_entry; i++) {
         mapped_mask |= runtime_map[i].input;
     }
     uint8_t total = runtime_entry;
-    uint32_t unmapped = cfg->input_mask & ~mapped_mask;
-    while (unmapped && total < RUNTIME_PROFILE_ENTRY_MAX) {
-        uint32_t btn = unmapped & (~unmapped + 1);
-        runtime_map[total]       = (button_map_entry_t){0};
-        runtime_map[total].input = btn;
-        total++;
-        unmapped &= unmapped - 1;
+    if (keep_unassigned) {
+        // button_map_count is 0 while mapping, so this is the normal profile.
+        // Inputs it doesn't map pass through without an entry.
+        const profile_t* base = profile_get_active(router_get_primary_output());
+        uint8_t n = (base && base->button_map) ? base->button_map_count : 0;
+        for (uint8_t i = 0; i < n && total < RUNTIME_PROFILE_ENTRY_MAX; i++) {
+            button_map_entry_t entry = base->button_map[i];
+            entry.input &= ~mapped_mask;
+            if (entry.input) runtime_map[total++] = entry;
+        }
+    } else {
+        uint32_t unmapped = cfg->input_mask & ~mapped_mask;
+        while (unmapped && total < RUNTIME_PROFILE_ENTRY_MAX) {
+            uint32_t btn = unmapped & (~unmapped + 1);
+            runtime_map[total]       = (button_map_entry_t){0};
+            runtime_map[total].input = btn;
+            total++;
+            unmapped &= unmapped - 1;
+        }
     }
+    runtime_entry = total;  // rapid-fire adds its entries after all of these
     cfg->profile->button_map_count = total;
     runtime_state = RUNTIME_IDLE;
     runtime_profile_indicator(1);
@@ -222,6 +237,7 @@ void runtime_profile_init(const runtime_profile_config_t* config) {
     runtime_mapped_mask  = 0;
     runtime_select_hold  = 0;
     runtime_combo_hold   = 0;
+    runtime_owner        = 0;
 
     runtime_prev_buttons = 0;
     hold_was_elapsed     = false;
@@ -263,6 +279,7 @@ void runtime_profile_clear(void) {
     runtime_mapped_mask  = 0;
     runtime_select_hold  = 0;
     runtime_combo_hold   = 0;
+    runtime_owner        = 0;
 
     runtime_prev_buttons = 0;
     hold_was_elapsed     = false;
@@ -292,7 +309,7 @@ const profile_t* runtime_profile_get_active(output_target_t output) {
     return out->profile->button_map_count > 0 ? out->profile : NULL;
 }
 
-void runtime_profile_check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2) {
+static void check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2) {
     if (!cfg) return;
     if (!cfg->profile) return;
 
@@ -356,7 +373,8 @@ void runtime_profile_check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2)
                         runtime_entry       = 0;
                         runtime_mapped_mask = 0;
                         runtime_state = RUNTIME_MAPPING;
-                        printf("[runtime_profile] Remap: press input for entry 1/%d, SELECT to exit\n",
+                        printf("[runtime_profile] Remap: press input for entry 1/%d, "
+                               "SELECT to save, START to cancel\n",
                                cfg->output_button_count);
                     }
                     new_prev = input_buttons;  // don't treat the entry press as an action
@@ -379,6 +397,20 @@ void runtime_profile_check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2)
 
             uint32_t prev_eligible = runtime_prev_buttons & cfg->input_mask;
             uint32_t curr_eligible = input_buttons & cfg->input_mask;
+
+            // Save early: SELECT (rising edge, no eligible button)
+            bool s1_rising = (input_buttons & JP_BUTTON_S1) &&
+                             !(runtime_prev_buttons & JP_BUTTON_S1);
+            if (s1_rising && curr_eligible == 0) {
+                if (runtime_entry > 0) {
+                    finish_mapping(true);
+                } else {  // nothing assigned: back to the normal profile
+                    runtime_profile_indicator(1);
+                    runtime_profile_clear();
+                }
+                break;
+            }
+
             if (prev_eligible == 0 && curr_eligible != 0) {
                 uint32_t input_btn = curr_eligible & (~curr_eligible + 1);
                 if (input_btn & runtime_mapped_mask) {
@@ -388,7 +420,7 @@ void runtime_profile_check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2)
                 }
                 map_entry(input_btn);
                 if (runtime_entry >= cfg->output_button_count) {
-                    finish_mapping();
+                    finish_mapping(false);
                 } else {
                     runtime_profile_indicator(0);
                     printf("[runtime_profile] Press button for entry %d/%d\n",
@@ -410,7 +442,7 @@ void runtime_profile_check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2)
                 tap_button  = 0;
                 tap_count   = 0;
                 tap_timeout = 0;
-                finish_mapping();
+                finish_mapping(false);
                 break;
             }
 
@@ -483,4 +515,41 @@ void runtime_profile_check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2)
     }
 
     runtime_prev_buttons = new_prev;
+}
+
+void runtime_profile_check_combo_from(uint32_t source, uint32_t input_buttons,
+                                      uint8_t l2, uint8_t r2) {
+    // Other controllers' reports would reset the hold timer and answer the
+    // setup prompts. Source 0 repeats old state: it may run out the hold (a
+    // controller that only reports changes goes quiet), but it must not act as
+    // button presses once setup is open.
+    if (runtime_owner != 0 && source != runtime_owner &&
+        (source != 0 || runtime_state != RUNTIME_IDLE)) {
+        return;
+    }
+
+    check_combo(input_buttons, l2, r2);
+
+    if (runtime_state == RUNTIME_IDLE) {
+        if (runtime_combo_hold == 0) runtime_owner = 0;
+        else if (runtime_owner == 0) runtime_owner = source;
+    }
+}
+
+void runtime_profile_check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2) {
+    runtime_profile_check_combo_from(0, input_buttons, l2, r2);
+}
+
+void runtime_profile_source_disconnected(uint32_t source) {
+    if (source == 0 || source != runtime_owner) return;
+
+    // Nobody else can finish this setup, and an open remap freezes all output.
+    if (runtime_profile_is_mapping()) {
+        runtime_profile_clear();
+        return;
+    }
+    runtime_state        = RUNTIME_IDLE;  // rapid-fire rates set so far stay
+    runtime_combo_hold   = 0;
+    runtime_prev_buttons = 0;
+    runtime_owner        = 0;
 }

@@ -19,6 +19,10 @@ entry combo uses START, so nothing collides with console reset combos (PCE
 START+SELECT, SNES START+SELECT+L+R). While the NeoPixel or controller LED is
 indicating (blinking), button input is ignored to avoid accidental triggers.
 
+The controller that starts the hold owns it and the mode it opens. While it does,
+reports from other controllers are ignored, so they can't reset the hold or change the setup.
+If the owner disconnects, the mode closes and an unfinished remap is cleared.
+
 | Entry combo | Mode |
 |-------------|------|
 | **SELECT + B3** (hold) | Rapid-fire set |
@@ -49,7 +53,8 @@ Maps each input button to a fixed output, one at a time, in order.
 **While in remap mode:**
 - Press an input button → assigns it to the next output slot (slot 1, 2, … in `output_buttons` order).
 - Already-mapped buttons are silently rejected (duplicate input protection).
-- Press **SELECT** → save and exit. Unfilled output slots and any input button that was never assigned are left disabled (produce no output).
+- Filling the last slot → save and exit. Any `input_mask` button that was never assigned is disabled (produces no output).
+- Press **SELECT** → save early and exit. Buttons that were never assigned keep the function they have in the active profile. Those are copied when you save, so they don't follow later profile changes. If nothing was assigned, the active profile is used as is.
 - Press **START** → cancel and clear the mapping.
 
 **Feedback:** 1 NeoPixel blink per entry confirmed; 2 blinks on save/exit.
@@ -101,10 +106,11 @@ runtime_profile_init(&rt_cfg);
 // In ..._device_init();
 runtime_profile_set_player_count_callback(get_player_count);
 
-// In the input processing loop:
-runtime_profile_check_combo(event->buttons,
-                            event->analog[ANALOG_L2],
-                            event->analog[ANALOG_R2]);
+// The router already passes every controller report to
+// runtime_profile_check_combo_from(), and disconnects to
+// runtime_profile_source_disconnected(). If your controllers only report
+// changes, also poll the last state so the hold can run out:
+runtime_profile_check_combo(last_buttons, last_l2, last_r2);
 
 // In output aplly
 const profile_t* profile = runtime_profile_get_active(OUTPUT_TARGET_...);

@@ -12,12 +12,14 @@
 //   3. runtime_profile_is_active() returns true while mapping; the task
 //      loop uses this to suppress the profile-switch combo.
 //
-// Trigger:  SELECT (S1) held alone for config.hold_ms, then press any input_mask button.
-//           That first button is assigned to entry 1. D-pad is not in input_mask so
-//           SELECT+D-pad (profile switch) is unaffected and resets the hold timer.
+// Trigger:  SELECT (S1) + B4 held for config.hold_ms (SELECT + B3 = rapid-fire).
 // Map:      press any button in config.input_mask → maps to current entry.
-//           First button pressed wins (lowest-bit isolation).
-// Cancel:   SELECT + START (S1 + S2) while in mapping mode.
+//           First button pressed wins (lowest-bit isolation). Filling every
+//           entry saves; input_mask buttons left over are then disabled.
+// Save:     SELECT saves early. Buttons without an entry keep the function they
+//           have in the active normal profile.
+// Cancel:   START clears the mapping.
+// The controller that starts the hold owns it and the setup it opens.
 
 #ifndef RUNTIME_PROFILE_H
 #define RUNTIME_PROFILE_H
@@ -78,7 +80,17 @@ void runtime_autofire_clear(void);
 // Call from the output device task loop. (Profile-switch combos are handled by the router's
 // combo table now — profile_check_switch_combo() no longer exists.)
 // l2/r2: raw analog values (0-255) for threshold and digital normalization.
+// For polling the last known state. Same as source 0 below.
 void runtime_profile_check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2);
+
+// Same, for a new report from one controller. source identifies it and must not
+// be 0. While one source owns a hold or setup, reports from others are ignored.
+void runtime_profile_check_combo_from(uint32_t source, uint32_t input_buttons,
+                                      uint8_t l2, uint8_t r2);
+
+// Call when a controller disconnects. If it owned a hold or setup, this ends it;
+// an unfinished remap is cleared.
+void runtime_profile_source_disconnected(uint32_t source);
 
 // Returns true while the user is actively mapping entries.
 bool runtime_profile_is_active(void);

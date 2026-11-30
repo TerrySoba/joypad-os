@@ -387,6 +387,7 @@ void neopixel_set_pin(int8_t pin) {
 
 void neopixel_disable(void) {
     neopixel_disabled = true;
+    neopixel_state = NEOPIXEL_IDLE;  // neopixel_task() won't finish a blink now
     printf("[ws2812] NeoPixel disabled\n");
 }
 
@@ -431,6 +432,14 @@ void neopixel_init()
 // Trigger NeoPixel LED profile indicator blinking (called from console code)
 void neopixel_indicate_profile(uint8_t profile_index)
 {
+    // Without a NeoPixel, neopixel_task() never ends the blink, so starting one
+    // would leave neopixel_is_indicating() true until reboot.
+#ifdef CONFIG_NO_NEOPIXEL
+    (void)profile_index;
+    return;
+#endif
+    if (neopixel_disabled) return;
+
     // Only trigger if currently idle
     if (neopixel_state == NEOPIXEL_IDLE) {
         profile_to_indicate = profile_index;

@@ -64,8 +64,8 @@ only transmits while it's connected.
   look like random button presses, so switch to another mode.
 - **Create is also a hotkey button:** holding Create + D-pad for about 0.7 s switches
   modes (Up/Down) or swaps the D-pad and stick (Left/Right). Holding Create + Square
-  or Triangle for 2 s opens the rapid-fire or remap setup. Shorter presses go to the
-  game as usual.
+  or Triangle for 2 s opens the rapid-fire or remap setup (see
+  [Remapping buttons](#remapping-buttons)). Shorter presses go to the game as usual.
 - **If Start and Select are reversed:** swap `GRIP_GPP_BIT_SELECT` and
   `GRIP_GPP_BIT_START` in `grip_gpp.h`. The reference sources disagree on their order.
 - **If the signal is unreliable:** try changing `GRIP_TX_CLOCK_HZ` in `grip_tx.h`
@@ -99,6 +99,43 @@ analog controls. In Windows 98, install the Gravis driver (Xperience) and add
 - **If the signal is unreliable:** try changing `GRIP_TX_XT_STEP_US` in `grip_tx.h`
   (10 by default). Raise it a little if the PC misses changes; lower it if the driver
   times out.
+
+## Remapping buttons
+
+These work in every mode. On a Switch controller, Create, Options, Square and
+Triangle are −, +, Y and X. Remaps and rapid-fire rates are lost at power-off.
+
+**Remap:** use this outside a game. Until you save or cancel, the PC keeps seeing the
+controllers' last state, usually with the entry buttons held down.
+
+1. Hold **Create + Triangle** for 2 s until the controller rumbles, then let go.
+2. Press the buttons that should act as **Cross, Circle, Square, Triangle, L1, R1, L2
+   and R2**, in that order. Wait for the rumble after each press. A button can only be
+   used once.
+3. The eighth button saves the remap. To save sooner, press **Create**. To cancel,
+   press **Options**, which also goes back to the normal layout.
+
+- **Other buttons:** if you save early, they keep their normal function. If you assign
+  all eight, any of L3, R3 and PS (and back buttons) you didn't use are turned off.
+- **Can't be remapped:** sticks, D-pad, Create and Options. In mode 6, L2/R2 always
+  move the flipper axis, and other buttons can't move it.
+- **Changing modes** keeps the remap. Modes 1-4 have their own layouts (such as R2 =
+  button 1), and an early save keeps the one from the mode you saved in, so cancel or
+  redo the remap after changing modes.
+
+**Rapid-fire:** hold **Create + Square** for 2 s, then let go. Each press of a button
+changes its rate: 30, 20, 15, 12, 10, 7.5 Hz, then off. Wait for the rumble after each
+press. Press **Create** to finish. The game still sees your presses. Cancelling a remap
+also clears the rates. As with an early save, set them in the mode you'll use.
+
+With two controllers, only the one that opened the setup can use it, but the result
+applies to both. If it disconnects, the setup closes and an unfinished remap is
+cancelled.
+
+**Swap L1/R1 with L2/R2:** hold **Options + D-pad Up** for about 0.7 s. Repeat to swap
+back. This is saved to flash. In mode 6, L2/R2 become on/off instead of analog.
+
+For permanent layouts, edit `profiles.h` and rebuild.
 
 ## LED
 
