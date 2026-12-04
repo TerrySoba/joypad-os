@@ -1,5 +1,6 @@
 // app.h - BT2GAMEPORT App Manifest
-// Bluetooth controller (e.g. DualSense) to PC analog game port, Pico W
+// Bluetooth controller (e.g. DualSense) or Wii Classic Controller to PC game
+// port, Pico W
 //
 // This manifest is a human-readable summary of what this app uses.
 // It is NOT consumed by the build system. The authoritative per-target
@@ -19,6 +20,7 @@
 // CORE DEPENDENCIES
 // ============================================================================
 #define REQUIRE_BT_CYW43 1              // Pico W built-in Bluetooth
+#define REQUIRE_NATIVE_WII_HOST 1       // Classic Controllers on J2/J3
 #define REQUIRE_USB_HOST 0
 #define MAX_USB_DEVICES 0
 #define REQUIRE_USB_DEVICE 0            // USB is only used for stdio / flashing
@@ -53,6 +55,12 @@
 #ifndef BT2GP_PIN_STATUS_LED
 #define BT2GP_PIN_STATUS_LED 26         // D1 via 330R, active high
 #endif
+// Wii Classic Controllers. Each needs its own I2C bus (same address).
+#define BT2GP_PIN_J2_SDA 12             // I2C0
+#define BT2GP_PIN_J2_SCL 13
+#define BT2GP_PIN_J3_SDA 14             // I2C1
+#define BT2GP_PIN_J3_SCL 15
+
 // User button: GP22 to GND, configured as BUTTON_USER_GPIO in CMake
 
 // ============================================================================

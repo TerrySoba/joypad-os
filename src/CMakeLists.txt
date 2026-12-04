@@ -374,9 +374,8 @@ set(RF24G_HOST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/native/host/rf24g/rf24g_hal_rp2040.c
 )
 
-# Wii extension host sources (hardware I2C via platform HAL + protocol lib)
-set(WII_HOST_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/native/host/wii_ext/wii_ext_host.c
+# Wii extension protocol library + hardware I2C, without a host driver
+set(WII_EXT_LIB_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/platform/rp2040/platform_i2c_rp2040.c
     ${CMAKE_CURRENT_SOURCE_DIR}/lib/wii_ext/wii_ext.c
     ${CMAKE_CURRENT_SOURCE_DIR}/lib/wii_ext/ext_nunchuck.c
@@ -387,6 +386,18 @@ set(WII_HOST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/lib/wii_ext/ext_taiko.c
     ${CMAKE_CURRENT_SOURCE_DIR}/lib/wii_ext/ext_udraw.c
     ${CMAKE_CURRENT_SOURCE_DIR}/lib/wii_ext/ext_motionplus.c
+)
+
+# Wii extension host sources (one player, any accessory)
+set(WII_HOST_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/native/host/wii_ext/wii_ext_host.c
+    ${WII_EXT_LIB_SOURCES}
+)
+
+# Wii Classic Controller host sources (one player per I2C port)
+set(WII_CLASSIC_HOST_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/native/host/wii_ext/wii_classic_host.c
+    ${WII_EXT_LIB_SOURCES}
 )
 
 # Nuon host sources (polyface master)
@@ -1840,6 +1851,7 @@ if (PICO_BOARD STREQUAL "pico_w" OR
     # --- BT to PC Gameport (Pico W / Pico 2 W built-in Bluetooth -> 15-pin game port) ---
     # BT2Gameport PCB: MCP4352 rheostat on SPI0 (GP2/3/5) for the 4 axes,
     # BSS138 button drivers on GP16-19, user button GP22, status LED GP26.
+    # Also reads Wii Classic Controllers on J2 (GP12/13) and J3 (GP14/15).
     add_executable(joypad_bt2gameport)
     target_compile_definitions(joypad_bt2gameport PRIVATE
         CONFIG_BT2GAMEPORT=1
@@ -1854,6 +1866,7 @@ if (PICO_BOARD STREQUAL "pico_w" OR
     target_sources(joypad_bt2gameport PUBLIC
         ${CORE_SOURCES}
         ${BTHID_DEVICE_SOURCES}
+        ${WII_CLASSIC_HOST_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/usb/usbh/hid/devices/generic/hid_parser.c
         ${CMAKE_CURRENT_SOURCE_DIR}/bt/btstack/btstack_host.c
         ${CMAKE_CURRENT_SOURCE_DIR}/bt/btstack/bt_device_db.c
@@ -1867,6 +1880,8 @@ if (PICO_BOARD STREQUAL "pico_w" OR
     target_include_directories(joypad_bt2gameport PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/apps/bt2gameport
         ${CMAKE_CURRENT_SOURCE_DIR}/native/device/gameport
+        ${CMAKE_CURRENT_SOURCE_DIR}/native/host/wii_ext
+        ${CMAKE_CURRENT_SOURCE_DIR}/lib/wii_ext
         ${CMAKE_CURRENT_SOURCE_DIR}/usb/usbd
         ${CMAKE_CURRENT_SOURCE_DIR}/bt
         ${CMAKE_CURRENT_SOURCE_DIR}/bt/btstack
@@ -1878,6 +1893,7 @@ if (PICO_BOARD STREQUAL "pico_w" OR
         pico_multicore
         pico_rand
         hardware_spi
+        hardware_i2c
         hardware_pio
         hardware_dma
         hardware_clocks

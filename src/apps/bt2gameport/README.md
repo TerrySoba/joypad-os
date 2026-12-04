@@ -2,6 +2,7 @@
 
 Firmware for the BT2Gameport PCB: a Pico W (or Pico 2 W) receives a Bluetooth
 controller (DualSense, DS4, Xbox, 8BitDo, …) and drives a 15-pin IBM PC game port.
+It also reads up to two Wii Classic Controllers connected by cable.
 
 ```
 make bt2gameport_pico_w     # or bt2gameport_pico2_w
@@ -19,6 +20,8 @@ reboots straight into the bootloader.
 | MCP4352 SCK / SDI / CS (SPI0) | GP2 / GP3 / GP5 | — |
 | Rheostat W0 / W1 / W2 / W3 | — | X1 (3) / Y1 (6) / X2 (11) / Y2 (13) |
 | Button A1 / A2 / B1 / B2 (BSS138, high = pressed) | GP16 / GP17 / GP18 / GP19 | 2 / 7 / 10 / 14 |
+| J2: Wii Classic Controller, SDA / SCL (I2C0) | GP12 / GP13 | — |
+| J3: Wii Classic Controller, SDA / SCL (I2C1) | GP14 / GP15 | — |
 | User button (to GND) | GP22 | — |
 | Status LED | GP26 | — |
 
@@ -31,6 +34,47 @@ The adapter scans at power-on. On the controller hold **Create + PS** until the
 lightbar flashes quickly. Once it's paired, pressing PS reconnects it. Click the
 board button to scan again for 60 s (for a second controller). Hold the button for
 1.5 s to forget all pairings.
+
+## Wii Classic Controllers
+
+Connect a Classic Controller or Classic Controller Pro to **J2** or **J3**, or one to
+each. Controllers can be plugged in at any time, with no pairing. Leave the sticks and
+triggers alone while plugging in, because their resting positions are measured then.
+
+J2 and J3 are 4-pin JST-SH (1 mm) connectors in Qwiic/STEMMA QT order:
+
+| Pin | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| J2 and J3 | GND | 3.3 V | SDA | SCL |
+
+- **Use 3.3 V only, never 5 V.** Wire colors in Wii cables vary, so check them with a
+  meter instead of relying on color.
+- **Pull-ups:** the board has none, and the Pico's built-in ones are weak. SDA and SCL
+  each need a resistor to 3.3 V, about 2.2-10 kΩ. Many Wii adapters include them, such
+  as Adafruit's Wii Nunchuck Breakout Adapter (10 kΩ, STEMMA QT). Its guide only
+  mentions the Nunchuk, but the Classic Controller uses the same plug and I2C address.
+- **One controller per connector:** they all use address 0x52, so two can't share one.
+- **Other Wii accessories**, such as the Nunchuk, are ignored.
+
+| Classic Controller | Classic Controller Pro | Used as (DualSense name) |
+|---|---|---|
+| b, a, y, x | b, a, y, x | Cross, Circle, Square, Triangle |
+| L, R (analog) | ZL, ZR (on/off) | L2, R2 |
+| ZL, ZR | L, R | L1, R1 |
+| −, +, Home | −, +, Home | Create, Options, PS |
+
+The D-pad and sticks work as usual. There are no stick buttons (L3/R3) and no rumble.
+The hotkeys are the same: for example, hold **− and D-pad Down** to change modes.
+
+**Players:** Wii and Bluetooth controllers can be used together. Whichever is used first
+(button, trigger or stick) becomes controller 1, so one left plugged in doesn't take
+that place until you use it. Modes 1, 2 and 4 only use controller 1. To change the
+order, disconnect controller 1; controller 2 then moves up.
+
+If a controller isn't detected or keeps dropping out, check the pull-ups and use a
+shorter cable. The USB serial console shows `[wii_classic]` messages when controllers
+connect or disconnect. To slow the bus down, lower `WII_CLASSIC_I2C_HZ` in
+`wii_classic_host.h` (100000 by default).
 
 ## Modes
 
@@ -102,16 +146,16 @@ analog controls. In Windows 98, install the Gravis driver (Xperience) and add
 
 ## Remapping buttons
 
-These work in every mode. On a Switch controller, Create, Options, Square and
-Triangle are −, +, Y and X. Remaps and rapid-fire rates are lost at power-off.
+These work in every mode. On a Switch or Wii Classic controller, Create, Options,
+Square and Triangle are −, +, Y and X. Remaps and rapid-fire rates are lost at power-off.
 
 **Remap:** use this outside a game. Until you save or cancel, the PC keeps seeing the
 controllers' last state, usually with the entry buttons held down.
 
 1. Hold **Create + Triangle** for 2 s until the controller rumbles, then let go.
 2. Press the buttons that should act as **Cross, Circle, Square, Triangle, L1, R1, L2
-   and R2**, in that order. Wait for the rumble after each press. A button can only be
-   used once.
+   and R2**, in that order. Wait for the rumble after each press (Wii controllers don't
+   rumble, so wait about half a second). A button can only be used once.
 3. The eighth button saves the remap. To save sooner, press **Create**. To cancel,
    press **Options**, which also goes back to the normal layout.
 

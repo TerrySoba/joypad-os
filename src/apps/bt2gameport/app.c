@@ -1,6 +1,7 @@
 // app.c - BT2GAMEPORT App Entry Point
 // Bluetooth controller (DualSense, DS4, Xbox, 8BitDo, ...) to PC analog
 // game port, on a Pico W (or Pico 2 W) using its built-in CYW43 radio.
+// Also reads Wii Classic Controllers wired to J2 and J3 (I2C).
 //
 // Board controls:
 //   Button (GP22)  click        - BT scan for 60 s (pair another controller)
@@ -26,6 +27,7 @@
 #include "core/input_interface.h"
 #include "core/output_interface.h"
 #include "native/device/gameport/gameport_device.h"
+#include "native/host/wii_ext/wii_classic_host.h"
 #include "bt/transport/bt_transport.h"
 #include "bt/btstack/btstack_host.h"
 #include "core/services/leds/leds.h"
@@ -44,6 +46,11 @@ void cdc_commands_send_input_event(uint32_t buttons, const uint8_t* axes) { (voi
 void cdc_commands_send_output_event(uint32_t buttons, const uint8_t* axes) { (void)buttons; (void)axes; }
 void cdc_commands_send_connect_event(uint8_t port, const char* name, uint16_t vid, uint16_t pid) { (void)port; (void)name; (void)vid; (void)pid; }
 void cdc_commands_send_disconnect_event(uint8_t port) { (void)port; }
+
+static uint8_t connected_controllers(void)
+{
+    return (uint8_t)(btstack_classic_get_connection_count() + wii_classic_host_get_count());
+}
 
 // ============================================================================
 // STATUS LED (GP26, mirrored on the Pico W's on-board LED)
@@ -92,7 +99,7 @@ static void led_status_update(void)
         return;
     }
 
-    if (btstack_classic_get_connection_count() > 0) {
+    if (connected_controllers() > 0) {
         if (!led_state) status_led_set(true);
     } else if (now - led_last_toggle >= LED_IDLE_BLINK_MS) {
         led_last_toggle = now;
@@ -152,11 +159,15 @@ static const profile_config_t app_profile_config = {
     .shared_profiles = NULL,
 };
 
-// No InputInterface: the BT transport's bthid drivers call router_submit_input().
+// Bluetooth isn't listed: its bthid drivers call router_submit_input() themselves.
+static const InputInterface* input_interfaces[] = {
+    &wii_classic_input_interface,
+};
+
 const InputInterface** app_get_input_interfaces(uint8_t* count)
 {
-    *count = 0;
-    return NULL;
+    *count = sizeof(input_interfaces) / sizeof(input_interfaces[0]);
+    return input_interfaces;
 }
 
 static const OutputInterface* output_interfaces[] = {
@@ -197,6 +208,7 @@ void app_init(void)
     };
     router_init(&router_cfg);
     router_add_route(INPUT_SOURCE_BLE_CENTRAL, OUTPUT_TARGET_GAMEPORT, 0);
+    router_add_route(INPUT_SOURCE_NATIVE_WII, OUTPUT_TARGET_GAMEPORT, 0);
 
     player_config_t player_cfg = {
         .slot_mode = PLAYER_SLOT_MODE,
@@ -207,6 +219,12 @@ void app_init(void)
 
     profile_init(&app_profile_config);
     profile_set_switch_callback(on_profile_switch);
+
+    static const wii_classic_port_config_t wii_ports[] = {
+        { .bus = 0, .sda_pin = BT2GP_PIN_J2_SDA, .scl_pin = BT2GP_PIN_J2_SCL },
+        { .bus = 1, .sda_pin = BT2GP_PIN_J3_SDA, .scl_pin = BT2GP_PIN_J3_SCL },
+    };
+    wii_classic_host_init(wii_ports, sizeof(wii_ports) / sizeof(wii_ports[0]));
 
     const char* active_name = profile_get_name(OUTPUT_TARGET_GAMEPORT,
                                                profile_get_active_index(OUTPUT_TARGET_GAMEPORT));
@@ -235,6 +253,6 @@ void app_task(void)
     button_task();
     bt_task();
 
-    leds_set_connected_devices(btstack_classic_get_connection_count());
+    leds_set_connected_devices(connected_controllers());
     led_status_update();
 }
