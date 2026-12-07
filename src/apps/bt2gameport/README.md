@@ -91,6 +91,11 @@ To switch modes, hold **Create + D-pad Down/Up** (~0.7 s) or double-click the bo
 button. The controller rumbles and the board LED flashes N times for mode N. The
 mode is saved to flash.
 
+**8BitDo M30:** outside Switch mode it sends its D-pad as a left stick. The firmware
+turns that back into a D-pad, so the hotkeys work. In modes 4 and 6 the D-pad
+therefore moves the hat, not X1/Y1. To move X1/Y1 with it instead, hold
+**− + D-pad Left** (~0.7 s) so the D-pad acts as the left stick; this is saved too.
+
 ### Mode 5: Gravis GamePad Pro
 
 A digital mode that needs no extra hardware. It sends GrIP packets over the button

@@ -44,6 +44,10 @@ typedef struct {
                                 // L2/R2 "trigger" axes are just the digital shoulder
                                 // buttons (e.g. 8BitDo M30). Suppress analog L2/R2 so
                                 // the digital buttons remain remappable.
+    bool dpad_on_left_stick;    // controller has no sticks and reports its D-pad
+                                // as left-stick X/Y (8BitDo M30 in its non-Switch
+                                // Bluetooth modes). Turned back into D-pad bits so
+                                // D-pad hotkeys and the D-pad/stick slider work.
 } ble_report_map_t;
 
 // ============================================================================
@@ -191,6 +195,21 @@ static uint16_t extract_field(const uint8_t* data, uint16_t len, ble_usage_loc_t
 }
 
 static bool device_is_m30(const bthid_device_t* device);
+
+// Turn a D-pad that the controller reports as left-stick X/Y back into D-pad
+// bits, and centre the stick. The M30 sends only the extremes and the centre,
+// so the thresholds just need to sit between them.
+static uint32_t left_stick_to_dpad(uint8_t* lx, uint8_t* ly)
+{
+    uint32_t dpad = 0;
+    if (*lx < 64)  dpad |= JP_BUTTON_DL;
+    if (*lx > 191) dpad |= JP_BUTTON_DR;
+    if (*ly < 64)  dpad |= JP_BUTTON_DU;
+    if (*ly > 191) dpad |= JP_BUTTON_DD;
+    *lx = 128;
+    *ly = 128;
+    return dpad;
+}
 
 void bthid_gamepad_set_descriptor(bthid_device_t* device, const uint8_t* desc, uint16_t desc_len)
 {
@@ -348,6 +367,7 @@ void bthid_gamepad_set_descriptor(bthid_device_t* device, const uint8_t* desc, u
     gp->map.is_xbox = (device->vendor_id == 0x045E);
     gp->map.is_8bitdo = (device->vendor_id == 0x2DC8);
     gp->map.digital_shoulder_triggers = device_is_m30(device);
+    gp->map.dpad_on_left_stick = device_is_m30(device);
     gp->has_report_map = true;
     printf("[BTHID_GAMEPAD] Parsed: %d btns, X@%d Y@%d Z@%d RZ@%d RX@%d RY@%d hat@%d(min=%d) sim=%d xbox=%d 8bitdo=%d\n",
            btns_count,
@@ -356,6 +376,9 @@ void bthid_gamepad_set_descriptor(bthid_device_t* device, const uint8_t* desc, u
            gp->map.rxLoc.byteIndex, gp->map.ryLoc.byteIndex,
            gp->map.hatLoc.byteIndex, gp->map.hat_min, gp->map.has_sim_triggers,
            gp->map.is_xbox, gp->map.is_8bitdo);
+    if (gp->map.dpad_on_left_stick) {
+        printf("[BTHID_GAMEPAD] 8BitDo M30: left stick -> D-pad, L2/R2 digital\n");
+    }
 }
 
 // 8BitDo M30: Genesis/Saturn-style pad with NO analog triggers — its L2/R2 are
@@ -390,6 +413,7 @@ void bthid_gamepad_update_vid(bthid_device_t* device)
     gp->map.is_xbox = (device->vendor_id == 0x045E);
     gp->map.is_8bitdo = (device->vendor_id == 0x2DC8);
     gp->map.digital_shoulder_triggers = device_is_m30(device);
+    gp->map.dpad_on_left_stick = device_is_m30(device);
 }
 
 // ============================================================================
@@ -430,6 +454,11 @@ static void process_report_dynamic(bthid_gamepad_data_t* gp, const uint8_t* data
     if (map->digital_shoulder_triggers) {
         l2 = 0;
         r2 = 0;
+    }
+
+    // Stickless controllers that send their D-pad as the left stick (M30).
+    if (map->dpad_on_left_stick) {
+        buttons |= left_stick_to_dpad(&lx, &ly);
     }
 
     // Hat switch -> dpad
@@ -643,6 +672,12 @@ static void gamepad_process_report(bthid_device_t* device, const uint8_t* data, 
     if (len >= 4) gp->event.analog[ANALOG_LY] = data[3];   // Left stick Y
     if (len >= 5) gp->event.analog[ANALOG_RX] = data[4];   // Right stick X
     if (len >= 6) gp->event.analog[ANALOG_RY] = data[5];  // Right stick Y
+
+    // Stickless controllers that send their D-pad as the left stick (M30).
+    if (device_is_m30(device)) {
+        gp->event.buttons |= left_stick_to_dpad(&gp->event.analog[ANALOG_LX],
+                                                &gp->event.analog[ANALOG_LY]);
+    }
 
     // Submit to router
     router_submit_input(&gp->event);
