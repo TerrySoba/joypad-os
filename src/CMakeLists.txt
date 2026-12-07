@@ -1862,6 +1862,13 @@ if (PICO_BOARD STREQUAL "pico_w" OR
         BTSTACK_USE_CYW43=1
         ENABLE_BTSTACK=1
         CONFIG_BT_HOST=1  # register BT-HID drivers (see #188 regression)
+        # USB serial (stdio_usb) must not list the SDK's "Reset" vendor
+        # interface: the SDK's descriptor file turns it on via pico/stdio_usb.h,
+        # but reset_interface.c only sees our tusb_config.h, so its driver is
+        # compiled out. The host then can't configure the device (SET_CONFIG
+        # stalls, Linux: "can't set config #1, error -32") and no /dev/ttyACM
+        # appears. Off here, both files agree on a CDC-only device.
+        PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=0
     )
     target_sources(joypad_bt2gameport PUBLIC
         ${CORE_SOURCES}
