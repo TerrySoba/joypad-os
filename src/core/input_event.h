@@ -84,6 +84,9 @@ typedef enum {
     LAYOUT_PSX_GUNCON,          // Namco GunCon light gun (ID 0x63): aim on right stick
     LAYOUT_PSX_JOGCON,          // Namco JogCon (ID 0xE3): paddle wheel on left stick X
     LAYOUT_PSX_MOUSE,           // PlayStation Mouse (ID 0x12): 2 buttons + dx/dy
+    LAYOUT_8BITDO_M30_BT,       // 8BitDo M30 over Bluetooth outside Switch mode. Not the
+                                // SEGA_6BUTTON canonical order: A=B1 B=B2 C=R1, X=B3 Y=B4
+                                // Z=L1, L=L2 R=R2 (measured on hardware)
 } controller_layout_t;
 
 // ============================================================================

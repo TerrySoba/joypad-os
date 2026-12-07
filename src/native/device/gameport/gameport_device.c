@@ -81,6 +81,42 @@ static void dpad_to_axes(uint32_t buttons, uint8_t* x, uint8_t* y)
     else if (buttons & JP_BUTTON_DD) *y = 255;
 }
 
+// True if the profile changes what a button does, which for the GrIP modes
+// (no button map of their own) means a controller-side remap is active.
+// Rapid-fire alone only adds entries that keep the button the same.
+static bool profile_remaps_buttons(const profile_t* profile)
+{
+    if (!profile || !profile->button_map) return false;
+    for (uint8_t i = 0; i < profile->button_map_count; i++) {
+        if (profile->button_map[i].output != profile->button_map[i].input) return true;
+    }
+    return false;
+}
+
+// 8BitDo M30 (Bluetooth) layout for the GamePad Pro, matched to its buttons:
+//   Y -> Blue, C -> Green, B -> Yellow, A -> Red, X -> L1, Z -> R1, L -> L2, R -> R2
+// Input bits are what the M30 sends (see LAYOUT_8BITDO_M30_BT); output bits are
+// what grip_gpp_encode() turns into those GamePad Pro buttons.
+static uint32_t m30_to_gamepad_pro(uint32_t buttons)
+{
+    static const struct { uint32_t from, to; } map[] = {
+        { JP_BUTTON_B4, JP_BUTTON_B4 },   // Y -> Blue
+        { JP_BUTTON_R1, JP_BUTTON_B2 },   // C -> Green
+        { JP_BUTTON_B2, JP_BUTTON_B1 },   // B -> Yellow
+        { JP_BUTTON_B1, JP_BUTTON_B3 },   // A -> Red
+        { JP_BUTTON_B3, JP_BUTTON_L1 },   // X -> L1
+        { JP_BUTTON_L1, JP_BUTTON_R1 },   // Z -> R1
+        { JP_BUTTON_L2, JP_BUTTON_L2 },   // L -> L2
+        { JP_BUTTON_R2, JP_BUTTON_R2 },   // R -> R2
+    };
+    uint32_t out = buttons;
+    for (unsigned i = 0; i < sizeof(map) / sizeof(map[0]); i++) out &= ~map[i].from;
+    for (unsigned i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
+        if (buttons & map[i].from) out |= map[i].to;
+    }
+    return out;
+}
+
 // Thrustmaster FCS hat encoding on the B-Y axis, as fraction of full scale
 // (matches the Linux analog.c FCS decoder thresholds at 1/8, 3/8, 5/8, 7/8).
 static uint16_t fcs_hat_step(uint32_t buttons)
@@ -209,6 +245,10 @@ void gameport_device_task(void)
                       e->analog[ANALOG_L2], e->analog[ANALOG_R2],
                       e->analog[ANALOG_RZ], m);
         btn[p] = m->buttons;
+        if (mode == GAMEPORT_MODE_GRIP && e->layout == LAYOUT_8BITDO_M30_BT &&
+            !profile_remaps_buttons(profile)) {
+            btn[p] = m30_to_gamepad_pro(btn[p]);
+        }
         lx[p] = apply_deadzone(m->left_x);
         ly[p] = apply_deadzone(m->left_y);
         rx[p] = apply_deadzone(m->right_x);

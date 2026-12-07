@@ -107,6 +107,18 @@ only transmits while it's connected.
 |---|---|---|---|---|---|---|---|---|
 | GamePad Pro | Yellow | Green | Red | Blue | L1 / R1 | L2 / R2 | Select | Start |
 
+An **8BitDo M30** (Bluetooth, not Switch mode) has its own layout in this mode:
+
+| GamePad Pro | Blue | Green | Yellow | Red | L1 | R1 | L2 | R2 | Select | Start |
+|---|---|---|---|---|---|---|---|---|---|---|
+| M30 | Y | C | B | A | X | Z | L | R | − | + |
+
+A remap (see [Remapping buttons](#remapping-buttons)) replaces this layout for as
+long as it's active; rapid-fire alone keeps it.
+
+- **Up + Left in the Gravis diagnostics:** they show only Up or only Left, although
+  the pad sends both. Games and `joystick.exe` (DirectX 8 SDK) see the diagonal.
+
 - **The PC needs GrIP support:** a Gravis driver in Windows (Xperience 4.4 lists the
   GamePad Pro and Windows 98, but not whether it means the game port version), a DOS
   game with GamePad Pro support, or Linux's `grip` module. Without it, the signals

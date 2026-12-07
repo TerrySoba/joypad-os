@@ -368,6 +368,7 @@ void bthid_gamepad_set_descriptor(bthid_device_t* device, const uint8_t* desc, u
     gp->map.is_8bitdo = (device->vendor_id == 0x2DC8);
     gp->map.digital_shoulder_triggers = device_is_m30(device);
     gp->map.dpad_on_left_stick = device_is_m30(device);
+    if (gp->map.dpad_on_left_stick) gp->event.layout = LAYOUT_8BITDO_M30_BT;
     gp->has_report_map = true;
     printf("[BTHID_GAMEPAD] Parsed: %d btns, X@%d Y@%d Z@%d RZ@%d RX@%d RY@%d hat@%d(min=%d) sim=%d xbox=%d 8bitdo=%d\n",
            btns_count,
@@ -414,6 +415,7 @@ void bthid_gamepad_update_vid(bthid_device_t* device)
     gp->map.is_8bitdo = (device->vendor_id == 0x2DC8);
     gp->map.digital_shoulder_triggers = device_is_m30(device);
     gp->map.dpad_on_left_stick = device_is_m30(device);
+    if (gp->map.dpad_on_left_stick) gp->event.layout = LAYOUT_8BITDO_M30_BT;
 }
 
 // ============================================================================
@@ -675,6 +677,7 @@ static void gamepad_process_report(bthid_device_t* device, const uint8_t* data, 
 
     // Stickless controllers that send their D-pad as the left stick (M30).
     if (device_is_m30(device)) {
+        gp->event.layout = LAYOUT_8BITDO_M30_BT;
         gp->event.buttons |= left_stick_to_dpad(&gp->event.analog[ANALOG_LX],
                                                 &gp->event.analog[ANALOG_LY]);
     }
