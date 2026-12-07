@@ -318,6 +318,54 @@ static inline uint32_t combo_dev_key(const input_event_t* event) {
 // combo tables (router_default_combos_active == false) keep instant behavior.
 #define ROUTER_DEFAULT_COMBO_HOLD_MS 700
 
+// Debug: build with -DROUTER_INPUT_DEBUG=1 to log, on the serial console,
+// every change in a controller's buttons / stick positions as it enters the
+// router, and the default-combo hold timer starting and firing. Used to see
+// what a controller really sends (e.g. whether a D-pad arrives as D-pad bits
+// or as a stick) when a hotkey doesn't work with it.
+#ifndef ROUTER_INPUT_DEBUG
+#define ROUTER_INPUT_DEBUG 0
+#endif
+
+#if ROUTER_INPUT_DEBUG
+static void router_debug_log_input(const input_event_t* event)
+{
+    static struct { uint32_t key; uint32_t buttons; uint8_t ax[4]; } last[4];
+    uint32_t key = combo_dev_key(event);
+    int slot = -1, free_slot = -1;
+    for (int i = 0; i < 4; i++) {
+        if (last[i].key == key) { slot = i; break; }
+        if (last[i].key == 0 && free_slot < 0) free_slot = i;
+    }
+    if (slot < 0) {
+        slot = (free_slot >= 0) ? free_slot : 0;
+        last[slot].key = key;
+        last[slot].buttons = 0xFFFFFFFFu;  // force the first print
+    }
+    // Quantize sticks so analog noise doesn't flood the log.
+    uint8_t ax[4];
+    bool changed = event->buttons != last[slot].buttons;
+    for (int i = 0; i < 4; i++) {
+        ax[i] = event->analog[i] >> 4;
+        if (ax[i] != last[slot].ax[i]) changed = true;
+    }
+    if (!changed) return;
+    last[slot].buttons = event->buttons;
+    for (int i = 0; i < 4; i++) last[slot].ax[i] = ax[i];
+    printf("[router:in] dev=%02x.%d buttons=%08lx%s%s%s%s%s%s LX=%3u LY=%3u RX=%3u RY=%3u valid=%04lx\n",
+           event->dev_addr, event->instance, (unsigned long)event->buttons,
+           (event->buttons & JP_BUTTON_S1) ? " SELECT" : "",
+           (event->buttons & JP_BUTTON_S2) ? " START" : "",
+           (event->buttons & JP_BUTTON_DU) ? " UP" : "",
+           (event->buttons & JP_BUTTON_DD) ? " DOWN" : "",
+           (event->buttons & JP_BUTTON_DL) ? " LEFT" : "",
+           (event->buttons & JP_BUTTON_DR) ? " RIGHT" : "",
+           event->analog[ANALOG_LX], event->analog[ANALOG_LY],
+           event->analog[ANALOG_RX], event->analog[ANALOG_RY],
+           (unsigned long)event->valid_fields);
+}
+#endif
+
 // Active output count (for broadcast mode)
 static output_target_t active_outputs[MAX_OUTPUTS];
 static uint8_t active_output_count = 0;
@@ -1323,6 +1371,10 @@ void router_submit_input(const input_event_t* event) {
     // is attached — its events already carry the injected state.
     if (event->dev_addr != ROUTER_INJECT_ADDR) s_last_real_input_ms = platform_time_ms();
 
+#if ROUTER_INPUT_DEBUG
+    if (event->dev_addr != ROUTER_INJECT_ADDR) router_debug_log_input(event);
+#endif
+
     // Global on-the-fly runtime profile gesture (SELECT-hold → autofire / live
     // remap). Detected on the raw input; the mapping it builds is applied by
     // profile_get_active() in the output drivers. Output is frozen while a
@@ -1622,6 +1674,9 @@ void router_submit_input(const input_event_t* event) {
             if (held && router_combos[c].held_since == 0) {
                 router_combos[c].held_since = now ? now : 1;  // 0 = not held
                 router_combos[c].held_dev = key;
+#if ROUTER_INPUT_DEBUG
+                printf("[router:combo] %d hold started (dev key %05lx)\n", c, (unsigned long)key);
+#endif
             }
             bool elapsed = router_combos[c].held_since != 0 &&
                            (now - router_combos[c].held_since) >= ROUTER_DEFAULT_COMBO_HOLD_MS;
@@ -1645,6 +1700,12 @@ void router_submit_input(const input_event_t* event) {
 
         uint32_t out = router_combos[c].output_mask;
         uint8_t action = (out >> 24) & 0xFF;
+#if ROUTER_INPUT_DEBUG
+        if (!router_combos[c].fired) {
+            printf("[router:combo] %d fires (action %u, %s)\n", c, action,
+                   held ? "while held" : "on release");
+        }
+#endif
         switch (action) {
             case 0:  // Button remap
                 remapped.buttons = (remapped.buttons & ~in) | (out & 0x003FFFFF);
