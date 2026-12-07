@@ -23,6 +23,7 @@
 #include "core/services/players/manager.h"
 #include "core/services/players/feedback.h"
 #include "core/services/profiles/profile.h"
+#include "core/services/profiles/runtime_profile.h"
 #include "core/services/button/button.h"
 #include "core/input_interface.h"
 #include "core/output_interface.h"
@@ -252,6 +253,7 @@ void app_task(void)
 
     button_task();
     bt_task();
+    runtime_profile_task();   // lets the remap/rapid-fire hold finish on pads that go quiet
 
     leds_set_connected_devices(connected_controllers());
     led_status_update();

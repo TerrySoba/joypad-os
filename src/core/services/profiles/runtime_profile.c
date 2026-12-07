@@ -35,6 +35,11 @@ static uint32_t        runtime_combo_hold   = 0;  // START+mask hold timer  (Tri
 static uint32_t        runtime_prev_buttons = 0;
 static bool            hold_was_elapsed     = false;  // SELECT hold has elapsed
 static uint32_t        runtime_owner        = 0;  // source that owns the hold or open setup (0 = none)
+// Last report of the owner, repeated by runtime_profile_task() so a hold can
+// run out on a controller that only reports changes.
+static uint32_t        owner_buttons        = 0;
+static uint8_t         owner_l2             = 0;
+static uint8_t         owner_r2             = 0;
 
 // Tap / auto-fire mode state (shared)
 static uint32_t tap_button  = 0;  // input button being tapped
@@ -533,6 +538,18 @@ void runtime_profile_check_combo_from(uint32_t source, uint32_t input_buttons,
     if (runtime_state == RUNTIME_IDLE) {
         if (runtime_combo_hold == 0) runtime_owner = 0;
         else if (runtime_owner == 0) runtime_owner = source;
+    }
+    if (source != 0 && source == runtime_owner) {
+        owner_buttons = input_buttons;
+        owner_l2 = l2;
+        owner_r2 = r2;
+    }
+}
+
+void runtime_profile_task(void) {
+    // Only a hold needs time to pass; the setup steps react to presses.
+    if (runtime_state == RUNTIME_IDLE && runtime_owner != 0 && runtime_combo_hold != 0) {
+        runtime_profile_check_combo_from(0, owner_buttons, owner_l2, owner_r2);
     }
 }
 

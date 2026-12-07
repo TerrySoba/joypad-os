@@ -298,6 +298,58 @@ static void test_polling(void)
     CHECK(out(JP_BUTTON_B2) == JP_BUTTON_B1 && out(JP_BUTTON_B4) == JP_BUTTON_B4);
 }
 
+static void idle_task(int ms)
+{
+    for (int t = 0; t < ms; t += 4) {
+        now_ms += 4;
+        runtime_profile_task();
+    }
+}
+
+static void test_task_repeats_owner(void)
+{
+    // 8BitDo M30 over Bluetooth: one report when the combo goes down, then
+    // silence. runtime_profile_task() lets the hold run out.
+    reset(&plain_base);
+    runtime_profile_check_combo_from(PAD1, REMAP_COMBO, 0, 0);
+    idle_task(1900);
+    CHECK(!runtime_profile_is_mapping());
+    idle_task(200);
+    CHECK(runtime_profile_is_mapping());
+
+    // The setup itself works from presses, with the task still running.
+    runtime_profile_check_combo_from(PAD1, 0, 0, 0);
+    idle_task(500);
+    runtime_profile_check_combo_from(PAD1, JP_BUTTON_B2, 0, 0);
+    idle_task(500);
+    runtime_profile_check_combo_from(PAD1, 0, 0, 0);
+    idle_task(500);
+    CHECK(runtime_profile_is_mapping());
+    runtime_profile_check_combo_from(PAD1, JP_BUTTON_S1, 0, 0);
+    idle_task(500);
+    CHECK(!runtime_profile_is_mapping());
+    CHECK(out(JP_BUTTON_B2) == JP_BUTTON_B1);
+
+    // A short press doesn't open anything, however long the pad stays quiet.
+    reset(&plain_base);
+    runtime_profile_check_combo_from(PAD1, REMAP_COMBO, 0, 0);
+    idle_task(500);
+    runtime_profile_check_combo_from(PAD1, 0, 0, 0);
+    idle_task(5000);
+    CHECK(!runtime_profile_is_active());
+
+    // A second pad streaming reports doesn't disturb the quiet pad's hold,
+    // and the task repeats the holder's buttons, not the other pad's.
+    reset(&plain_base);
+    runtime_profile_check_combo_from(PAD1, RAPID_COMBO, 0, 0);
+    for (int t = 0; t < 2100; t += 4) {
+        now_ms += 4;
+        runtime_profile_check_combo_from(PAD2, JP_BUTTON_B1, 0, 0);
+        runtime_profile_task();
+    }
+    CHECK(runtime_profile_is_active() && !runtime_profile_is_mapping());  // rapid-fire set
+}
+
 int main(void)
 {
     test_full_remap();
@@ -306,6 +358,7 @@ int main(void)
     test_two_controllers();
     test_disconnect();
     test_polling();
+    test_task_repeats_owner();
     printf("ALL PASS\n");
     return 0;
 }

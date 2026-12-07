@@ -88,6 +88,12 @@ void runtime_profile_check_combo(uint32_t input_buttons, uint8_t l2, uint8_t r2)
 void runtime_profile_check_combo_from(uint32_t source, uint32_t input_buttons,
                                       uint8_t l2, uint8_t r2);
 
+// Call from the main loop when inputs come only through check_combo_from():
+// repeats the last report of the controller holding an entry combo, so the
+// hold also runs out on controllers that only send a report when something
+// changes (e.g. 8BitDo M30 over Bluetooth).
+void runtime_profile_task(void);
+
 // Call when a controller disconnects. If it owned a hold or setup, this ends it;
 // an unfinished remap is cleared.
 void runtime_profile_source_disconnected(uint32_t source);

@@ -164,15 +164,17 @@ analog controls. In Windows 98, install the Gravis driver (Xperience) and add
 ## Remapping buttons
 
 These work in every mode. On a Switch or Wii Classic controller, Create, Options,
-Square and Triangle are −, +, Y and X. Remaps and rapid-fire rates are lost at power-off.
+Square and Triangle are −, +, Y and X. On an 8BitDo M30 they are −, +, X and Y.
+Remaps and rapid-fire rates are lost at power-off.
 
 **Remap:** use this outside a game. Until you save or cancel, the PC keeps seeing the
 controllers' last state, usually with the entry buttons held down.
 
 1. Hold **Create + Triangle** for 2 s until the controller rumbles, then let go.
+   Controllers without rumble (Wii, 8BitDo M30) give no signal, so hold a little longer.
 2. Press the buttons that should act as **Cross, Circle, Square, Triangle, L1, R1, L2
-   and R2**, in that order. Wait for the rumble after each press (Wii controllers don't
-   rumble, so wait about half a second). A button can only be used once.
+   and R2**, in that order. Wait for the rumble after each press (without rumble,
+   wait about half a second). A button can only be used once.
 3. The eighth button saves the remap. To save sooner, press **Create**. To cancel,
    press **Options**, which also goes back to the normal layout.
 
