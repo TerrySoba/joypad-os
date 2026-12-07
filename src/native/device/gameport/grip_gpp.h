@@ -3,9 +3,13 @@
 // The pad sends this 24-bit packet back to back, bit 0 first, without ever
 // being polled. 1 = line high = pressed:
 //
-//    0 Select   1 Start    2 R2       3 Blue     4 (0)      5 L2
-//    6 Green    7 Yellow   8 Red      9 (0)     10 L1      11 R1
+//    0 Select   1 Start    2 R1       3 Blue     4 (0)      5 L1
+//    6 Green    7 Yellow   8 Red      9 (0)     10 L2      11 R2
 //   12 Up      13 Down    14 (0)     15 Right   16 Left    17..23 0111110
+//
+// Shoulder names follow the Gravis Windows driver, as its diagnostics showed
+// them on real hardware. Linux grip.c names them the other way round (bit 2
+// TR2, 5 TL2, 10 TL, 11 TR).
 //
 // The fixed zeros keep button data from ever containing five 1s in a row, so
 // the host can find the 0111110 tag no matter where it starts listening.
@@ -43,14 +47,14 @@ static inline uint32_t grip_gpp_encode(uint32_t buttons, uint8_t x, uint8_t y)
     static const struct { uint32_t button; uint8_t bit; } map[] = {
         { JP_BUTTON_S1, GRIP_GPP_BIT_SELECT },
         { JP_BUTTON_S2, GRIP_GPP_BIT_START },
-        { JP_BUTTON_R2, 2 },
+        { JP_BUTTON_R1, 2 },
         { JP_BUTTON_B4, 3 },    // Blue
-        { JP_BUTTON_L2, 5 },
+        { JP_BUTTON_L1, 5 },
         { JP_BUTTON_B2, 6 },    // Green
         { JP_BUTTON_B1, 7 },    // Yellow
         { JP_BUTTON_B3, 8 },    // Red
-        { JP_BUTTON_L1, 10 },
-        { JP_BUTTON_R1, 11 },
+        { JP_BUTTON_L2, 10 },
+        { JP_BUTTON_R2, 11 },
     };
 
     uint32_t packet = GRIP_GPP_TAG;
