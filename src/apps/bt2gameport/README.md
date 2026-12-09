@@ -80,8 +80,8 @@ connect or disconnect. To slow the bus down, lower `WII_CLASSIC_I2C_HZ` in
 
 | # | Mode | Axes | Buttons |
 |---|---|---|---|
-| 1 | 4-axis 4-button (default) | X1/Y1 = left stick + D-pad, X2/Y2 = right stick | Cross/R2, Circle/L2, Square/R1, Triangle/L1 |
-| 2 | 2-axis 2-button | X1/Y1 = left stick + D-pad, X2/Y2 open (absent) | Cross/Square/R1/R2, Circle/Triangle/L1/L2 |
+| 1 | 4-axis 4-button (default) | X1/Y1 = left stick + D-pad, X2/Y2 = right stick | Cross, Square, Circle, Triangle (L1/R1/L2/R2 off) |
+| 2 | 2-axis 2-button | X1/Y1 = left stick + D-pad, X2/Y2 open (absent) | Cross, Square (Circle, Triangle, L1/R1/L2/R2 off) |
 | 3 | 2 players | controller 1 → joystick A, controller 2 → joystick B | per controller as mode 2 |
 | 4 | Thrustmaster FCS | X1/Y1 = left stick, X2 = right stick X, Y2 = D-pad hat | as mode 1 |
 | 5 | Gravis GamePad Pro (GrIP) | none (all open); D-pad or left stick = digital D-pad | 10, see below |
@@ -182,8 +182,8 @@ controllers' last state, usually with the entry buttons held down.
   all eight, any of L3, R3 and PS (and back buttons) you didn't use are turned off.
 - **Can't be remapped:** sticks, D-pad, Create and Options. In mode 6, L2/R2 always
   move the flipper axis, and other buttons can't move it.
-- **Changing modes** keeps the remap. Modes 1-4 have their own layouts (such as R2 =
-  button 1), and an early save keeps the one from the mode you saved in, so cancel or
+- **Changing modes** keeps the remap. Modes 1-4 have their own layouts (such as Square
+  = button 2), and an early save keeps the one from the mode you saved in, so cancel or
   redo the remap after changing modes.
 
 **Rapid-fire:** hold **Create + Square** for 2 s, then let go. Each press of a button

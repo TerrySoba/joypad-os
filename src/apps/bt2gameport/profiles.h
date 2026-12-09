@@ -10,6 +10,8 @@
 //   B3 -> button 3 (pin 10)   B4 -> button 4 (pin 14)
 // (In 2-player mode each controller's B1/B2 go to its own joystick. The GrIP
 // modes send all their buttons themselves, so their profiles have no button map.)
+// A button a map doesn't list passes through unchanged, so a face button that
+// must not reach the game port has to be listed with MAP_DISABLED.
 //
 // DualSense names: B1 = Cross, B2 = Circle, B3 = Square, B4 = Triangle.
 
@@ -32,27 +34,33 @@
     .socd_mode = SOCD_PASSTHROUGH
 
 // ----------------------------------------------------------------------------
-// 4 buttons: face buttons straight through, triggers/shoulders as extras
+// 4 buttons: Cross, Square, Circle, Triangle -> 1-4, triggers/shoulders disabled
 // ----------------------------------------------------------------------------
 static const button_map_entry_t gameport_4btn_map[] = {
-    MAP_BUTTON(JP_BUTTON_R2, JP_BUTTON_B1),   // R2 = fire (button 1)
-    MAP_BUTTON(JP_BUTTON_L2, JP_BUTTON_B2),   // L2 = button 2
-    MAP_BUTTON(JP_BUTTON_R1, JP_BUTTON_B3),   // R1 = button 3
-    MAP_BUTTON(JP_BUTTON_L1, JP_BUTTON_B4),   // L1 = button 4
+    MAP_BUTTON(JP_BUTTON_B1, JP_BUTTON_B1),   // Cross    -> button 1
+    MAP_BUTTON(JP_BUTTON_B3, JP_BUTTON_B2),   // Square   -> button 2
+    MAP_BUTTON(JP_BUTTON_B2, JP_BUTTON_B3),   // Circle   -> button 3
+    MAP_BUTTON(JP_BUTTON_B4, JP_BUTTON_B4),   // Triangle -> button 4
+    MAP_DISABLED(JP_BUTTON_R2),               // R2       -> nothing
+    MAP_DISABLED(JP_BUTTON_L2),               // L2       -> nothing
+    MAP_DISABLED(JP_BUTTON_R1),               // R1       -> nothing
+    MAP_DISABLED(JP_BUTTON_L1),               // L1       -> nothing
 };
 
 // ----------------------------------------------------------------------------
-// 2 buttons: every face button / trigger lands on one of the two buttons
+// 2 buttons (2axis and 2player): Cross -> 1, Square -> 2, Circle/Triangle and
+// triggers/shoulders disabled. Circle must be listed: it is B2, so if it
+// passed through it would press button 2.
 // ----------------------------------------------------------------------------
 static const button_map_entry_t gameport_2btn_map[] = {
     MAP_BUTTON(JP_BUTTON_B1, JP_BUTTON_B1),   // Cross    -> button 1
-    MAP_BUTTON(JP_BUTTON_B3, JP_BUTTON_B1),   // Square   -> button 1
-    MAP_BUTTON(JP_BUTTON_R2, JP_BUTTON_B1),   // R2       -> button 1
-    MAP_BUTTON(JP_BUTTON_R1, JP_BUTTON_B1),   // R1       -> button 1
-    MAP_BUTTON(JP_BUTTON_B2, JP_BUTTON_B2),   // Circle   -> button 2
-    MAP_BUTTON(JP_BUTTON_B4, JP_BUTTON_B2),   // Triangle -> button 2
-    MAP_BUTTON(JP_BUTTON_L2, JP_BUTTON_B2),   // L2       -> button 2
-    MAP_BUTTON(JP_BUTTON_L1, JP_BUTTON_B2),   // L1       -> button 2
+    MAP_DISABLED(JP_BUTTON_R2),               // R2       -> nothing
+    MAP_DISABLED(JP_BUTTON_R1),               // R1       -> nothing
+    MAP_BUTTON(JP_BUTTON_B3, JP_BUTTON_B2),   // Square   -> button 2
+    MAP_DISABLED(JP_BUTTON_L2),               // L2       -> nothing
+    MAP_DISABLED(JP_BUTTON_L1),               // L1       -> nothing
+    MAP_DISABLED(JP_BUTTON_B2),               // Circle   -> nothing
+    MAP_DISABLED(JP_BUTTON_B4),               // Triangle -> nothing
 };
 
 static const profile_t gameport_profiles[] = {
